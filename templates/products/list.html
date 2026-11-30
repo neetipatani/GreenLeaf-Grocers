@@ -1,0 +1,275 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Products | GreenLeaf Grocers</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        .csv-toolbar {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin: 20px 0;
+        }
+
+        .csv-btn {
+            display: inline-block;
+            padding: 11px 18px;
+            border: none;
+            border-radius: 7px;
+            background: #238653;
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .csv-btn:hover {
+            background: #176b40;
+        }
+
+        .export-btn {
+            background: #3979a8;
+        }
+
+        .export-btn:hover {
+            background: #28618c;
+        }
+
+        .import-form {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .import-form input[type="file"] {
+            max-width: 240px;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            background: white;
+        }
+
+        .csv-help {
+            color: #777;
+            font-size: 13px;
+            margin-top: 8px;
+        }
+
+        @media (max-width: 600px) {
+            .import-form {
+                width: 100%;
+            }
+
+            .import-form input[type="file"] {
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body class="dashboard-body">
+
+<div class="product-page">
+
+    <!-- PAGE HEADER -->
+    <header class="product-header">
+        <div>
+            <h1>🌿 Product Management</h1>
+            <p>Manage your grocery products and stock details.</p>
+        </div>
+
+        <a href="{{ url_for('products.add_product') }}"
+           class="add-product-btn">
+            + Add Product
+        </a>
+    </header>
+
+
+    <!-- PRODUCT TOOLBAR -->
+    <div class="product-toolbar">
+        <div>
+            <h3>All Products</h3>
+            <p>{{ products|length }} products listed</p>
+        </div>
+
+        <a href="{{ url_for('dashboard') }}" class="back-link">
+            ← Back to Dashboard
+        </a>
+    </div>
+
+
+    <!-- SUCCESS AND ERROR MESSAGES -->
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <div class="product-message">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endwith %}
+
+
+    <!-- CSV IMPORT AND EXPORT -->
+    <div class="product-form-card" style="margin: 20px 0;">
+
+        <h3>📁 Import & Export Products</h3>
+
+        <p>
+            Import multiple products using a CSV file or download
+            your existing product records.
+        </p>
+
+        <div class="csv-toolbar">
+
+            <!-- EXPORT CSV -->
+            <a href="{{ url_for('products.export_products') }}"
+               class="csv-btn export-btn">
+                ↓ Export Products CSV
+            </a>
+
+
+            <!-- IMPORT CSV -->
+            <form method="POST"
+                  action="{{ url_for('products.import_products') }}"
+                  enctype="multipart/form-data"
+                  class="import-form">
+
+                <input type="file"
+                       name="file"
+                       accept=".csv,text/csv"
+                       required>
+
+                <button type="submit" class="csv-btn">
+                    ↑ Import Products CSV
+                </button>
+
+            </form>
+
+        </div>
+
+        <p class="csv-help">
+            CSV format: product_name, category, price, quantity,
+            supplier_name, expiry_date, reorder_level.
+            Expiry dates must use YYYY-MM-DD format.
+        </p>
+
+    </div>
+
+
+    <!-- PRODUCT TABLE -->
+    <div class="table-container">
+
+        <table class="product-table">
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Product</th>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>Stock</th>
+                    <th>Supplier</th>
+                    <th>Expiry Date</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for product in products %}
+
+                <tr>
+                    <td>#{{ product.id }}</td>
+
+                    <td>
+                        <strong>{{ product.product_name }}</strong>
+                    </td>
+
+                    <td>{{ product.category }}</td>
+
+                    <td>
+                        ₹{{ "%.2f"|format(product.price) }}
+                    </td>
+
+                    <td>{{ product.quantity }}</td>
+
+                    <td>
+                        {{ product.supplier_name or "Not assigned" }}
+                    </td>
+
+                    <td>
+                        {{ product.expiry_date or "Not set" }}
+                    </td>
+
+                    <td>
+                        {% if product.quantity <= product.reorder_level %}
+                            <span class="stock-badge low">
+                                Low Stock
+                            </span>
+                        {% else %}
+                            <span class="stock-badge available">
+                                In Stock
+                            </span>
+                        {% endif %}
+                    </td>
+
+                    <td class="action-cell">
+
+                        <a class="edit-btn"
+                           href="{{ url_for('products.edit_product', product_id=product.id) }}">
+                            Edit
+                        </a>
+
+                        <form method="POST"
+                              action="{{ url_for('products.delete_product', product_id=product.id) }}"
+                              onsubmit="return confirm('Are you sure you want to delete this product?');">
+
+                            <button type="submit" class="delete-btn">
+                                Delete
+                            </button>
+
+                        </form>
+
+                    </td>
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="9" class="empty-table">
+                        No products available yet.
+                        Click Add Product to get started.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    <!-- BACK TO DASHBOARD -->
+    <div style="margin-top: 25px;">
+        <a href="{{ url_for('dashboard') }}"
+           class="manage-products-btn">
+            ← Back to Dashboard
+        </a>
+    </div>
+
+</div>
+
+</body>
+</html>

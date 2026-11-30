@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | GreenLeaf Grocers</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="dashboard-body">
+
+<div class="dashboard-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <div class="sidebar-brand">
+            <span>🌿</span>
+            <div>
+                <h2>GreenLeaf</h2>
+                <small>GROCERS MANAGEMENT</small>
+            </div>
+        </div>
+
+        <p class="menu-heading">MAIN MENU</p>
+
+       
+<nav class="sidebar-menu">
+
+    {% if role == 'admin' %}
+    <a href="{{ url_for('inventory.inventory_dashboard') }}" class="menu-item">
+        <span>📦</span> Inventory
+    </a>
+
+    <a href="{{ url_for('products.list_products') }}" class="menu-item">
+        <span>🥬</span> Products
+    </a>
+
+    <a href="{{ url_for('suppliers.list_suppliers') }}" class="menu-item">
+        <span>🚚</span> Suppliers
+    </a>
+
+    <a href="{{ url_for('reports.reports_dashboard') }}" class="menu-item">
+        <span>📊</span> Reports & Analytics
+    </a>
+    {% endif %}
+
+    <a href="{{ url_for('billing.billing_page') }}" class="menu-item">
+        <span>💳</span> Sales & Billing
+    </a>
+
+</nav>
+
+
+        <div class="sidebar-bottom">
+            <div class="sidebar-help">
+                <span>🌱</span>
+                <h4>Growing Better</h4>
+                <p>Manage your store smarter every day.</p>
+            </div>
+
+            <a href="{{ url_for('auth.logout') }}"
+               class="logout-link">
+                <span>↪</span> Logout
+            </a>
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="dashboard-main">
+
+        <!-- TOPBAR -->
+        <header class="dashboard-topbar">
+
+            <div>
+                <h2>Dashboard Overview</h2>
+                <p>Here's what's happening in your store today.</p>
+            </div>
+
+            <div class="user-profile">
+                <div class="user-avatar">
+                    {{ username[0]|upper }}
+                </div>
+
+                <div>
+                    <strong>{{ username }}</strong>
+                    <small>{{ role|title }}</small>
+                </div>
+            </div>
+
+        </header>
+
+
+        <!-- WELCOME SECTION -->
+        <section class="welcome-banner" id="overview">
+
+            <div>
+                <p>GREENLEAF GROCERS</p>
+                <h1>Welcome back, {{ username }}! 👋</h1>
+                <span>Let's make today a productive day.</span>
+            </div>
+
+            <div class="welcome-icon">🛒</div>
+
+        </section>
+
+
+        <!-- KPI CARDS -->
+        <section class="kpi-grid">
+
+            <div class="kpi-card">
+                <div class="kpi-icon green">📦</div>
+                <p>Total Products</p>
+                <h2>{{ total_products }}</h2>
+                <small>Product inventory</small>
+            </div>
+
+            <div class="kpi-card">
+                <div class="kpi-icon blue">💰</div>
+                <p>Today's Revenue</p>
+                <h2>₹ —</h2>
+                <small>Daily sales amount</small>
+            </div>
+
+            <div class="kpi-card">
+                <div class="kpi-icon orange">⚠️</div>
+                <p>Low Stock Items</p>
+                <h2>—</h2>
+                <small>Products needing attention</small>
+            </div>
+
+            <div class="kpi-card">
+                <div class="kpi-icon purple">🧾</div>
+                <p>Total Sales</p>
+                <h2>—</h2>
+                <small>Today's transactions</small>
+            </div>
+
+        </section>
+
+
+        <!-- CHART SECTIONS -->
+        <section class="analytics-grid">
+
+            <div class="analytics-card" id="sales">
+                <div class="section-heading">
+                    <div>
+                        <h3>Sales Overview</h3>
+                        <p>Track your store's revenue performance</p>
+                    </div>
+                    <span class="chart-label">Revenue</span>
+                </div>
+
+                <div class="chart-placeholder">
+                    <span>📈</span>
+                    <h4>Sales Analytics</h4>
+                    <p>Your sales chart will appear here.</p>
+                </div>
+            </div>
+
+
+            <div class="analytics-card" id="inventory">
+                <div class="section-heading">
+                    <div>
+                        <h3>Inventory Summary</h3>
+                        <p>Monitor your available stock</p>
+                    </div>
+                </div>
+
+                <div class="chart-placeholder">
+                    <span>📊</span>
+                    <h4>Stock Analytics</h4>
+                    <p>Your inventory chart will appear here.</p>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- BOTTOM SECTION -->
+        <section class="bottom-grid">
+
+            <div class="analytics-card" id="products">
+                <h3>Product Management</h3>
+                <p class="bottom-description">
+                    Manage grocery products, prices and stock quantities.
+                </p>
+
+            <a href="{{ url_for('products.list_products') }}" class="manage-products-btn">
+                Manage Products
+            </a>
+                <div class="feature-status"></div>
+            </div>
+
+            <div class="analytics-card" id="suppliers">
+                <h3>Supplier Management</h3>
+                <p class="bottom-description">
+                    Maintain supplier details and track product suppliers.
+                </p>
+                <div class="feature-status">Coming soon</div>
+            </div>
+
+            <div class="analytics-card" id="reports">
+                <h3>Reports & Analytics</h3>
+                <p class="bottom-description">
+                    Understand sales trends and inventory performance.
+                </p>
+                <div class="feature-status">Coming soon</div>
+            </div>
+
+        </section>
+
+
+        <footer class="dashboard-footer">
+            © 2026 GreenLeaf Grocers | Inventory & Sales Management System
+        </footer>
+
+    </main>
+
+</div>
+
+</body>
+</html>

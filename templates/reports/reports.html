@@ -1,0 +1,563 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Reports & Analytics | GreenLeaf Grocers</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        .report-section {
+            margin-top: 25px;
+        }
+
+        .report-chart {
+            height: 320px;
+            margin: 20px 0;
+            position: relative;
+        }
+
+        .category-chart {
+            max-width: 550px;
+            margin: 20px auto;
+        }
+
+        .report-description {
+            color: #777;
+            margin-top: 5px;
+        }
+
+        .empty-table {
+            text-align: center;
+            padding: 18px;
+            color: #888;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="product-page">
+
+    <!-- PAGE HEADER -->
+    <div class="product-header">
+        <div>
+            <h1>Reports & Analytics</h1>
+            <p>Understand sales performance and monitor store operations.</p>
+        </div>
+
+        <a href="{{ url_for('dashboard') }}"
+           class="manage-products-btn">
+            ← Back to Dashboard
+        </a>
+    </div>
+
+
+    <!-- SALES SUMMARY -->
+    <div class="kpi-grid">
+
+        <div class="kpi-card">
+            <h3>Total Revenue</h3>
+            <h2>₹{{ "%.2f"|format(summary.total_revenue) }}</h2>
+        </div>
+
+        <div class="kpi-card">
+            <h3>Total Bills</h3>
+            <h2>{{ summary.total_bills }}</h2>
+        </div>
+
+        <div class="kpi-card">
+            <h3>Average Bill Value</h3>
+            <h2>₹{{ "%.2f"|format(summary.average_bill) }}</h2>
+        </div>
+
+    </div>
+
+
+    <!-- CHART DATA -->
+    <!-- Jinja data is stored in HTML attributes, not JavaScript. -->
+    <div id="reportChartData"
+         hidden
+         data-daily-labels='{{ daily_labels | tojson | forceescape }}'
+         data-daily-values='{{ daily_values | tojson | forceescape }}'
+         data-monthly-labels='{{ monthly_labels | tojson | forceescape }}'
+         data-monthly-values='{{ monthly_values | tojson | forceescape }}'
+         data-category-labels='{{ category_labels | tojson | forceescape }}'
+         data-category-values='{{ category_values | tojson | forceescape }}'
+         data-top-product-labels='{{ top_product_labels | tojson | forceescape }}'
+         data-top-product-values='{{ top_product_values | tojson | forceescape }}'>
+    </div>
+
+
+    <!-- 1. DAILY SALES CHART -->
+    <div class="product-form-card report-section">
+
+        <h2>Daily Sales Trend</h2>
+        <p class="report-description">
+            Revenue generated during the last 7 days.
+        </p>
+
+        <div class="report-chart">
+            <canvas id="dailySalesChart"></canvas>
+        </div>
+
+    </div>
+
+
+    <!-- DAILY SALES TABLE -->
+    <div class="product-form-card report-section">
+
+        <h2>Daily Sales Report</h2>
+
+        <div class="table-container">
+            <table class="product-table">
+
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Revenue</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for sale in daily_sales %}
+                    <tr>
+                        <td>{{ sale.sale_day }}</td>
+                        <td>₹{{ "%.2f"|format(sale.revenue) }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="2" class="empty-table">
+                            No daily sales available.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+
+    </div>
+
+
+    <!-- 2. MONTHLY SALES CHART -->
+    <div class="product-form-card report-section">
+
+        <h2>Monthly Sales Trend</h2>
+        <p class="report-description">
+            Compare revenue generated month by month.
+        </p>
+
+        <div class="report-chart">
+            <canvas id="monthlySalesChart"></canvas>
+        </div>
+
+    </div>
+
+
+    <!-- MONTHLY SALES TABLE -->
+    <div class="product-form-card report-section">
+
+        <h2>Monthly Sales Report</h2>
+
+        <div class="table-container">
+            <table class="product-table">
+
+                <thead>
+                    <tr>
+                        <th>Month</th>
+                        <th>Revenue</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for sale in monthly_sales %}
+                    <tr>
+                        <td>{{ sale.sale_month }}</td>
+                        <td>₹{{ "%.2f"|format(sale.revenue) }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="2" class="empty-table">
+                            No monthly sales available.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+
+    </div>
+
+
+    <!-- 3. CATEGORY SALES CHART -->
+    <div class="product-form-card report-section">
+
+        <h2>Category-wise Sales Distribution</h2>
+        <p class="report-description">
+            Revenue contribution by grocery category.
+        </p>
+
+        <div class="report-chart category-chart">
+            <canvas id="categorySalesChart"></canvas>
+        </div>
+
+    </div>
+
+
+    <!-- CATEGORY SALES TABLE -->
+    <div class="product-form-card report-section">
+
+        <h2>Category-wise Sales Report</h2>
+
+        <div class="table-container">
+            <table class="product-table">
+
+                <thead>
+                    <tr>
+                        <th>Category</th>
+                        <th>Total Sales</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for category in category_sales %}
+                    <tr>
+                        <td>{{ category.category }}</td>
+                        <td>₹{{ "%.2f"|format(category.total_sales) }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="2" class="empty-table">
+                            No category sales available.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+
+    </div>
+
+
+    <!-- 4. TOP 10 PRODUCTS CHART -->
+    <div class="product-form-card report-section">
+
+        <h2>Top 10 Best-Selling Products</h2>
+        <p class="report-description">
+            Products ranked by total quantity sold.
+        </p>
+
+        <div class="report-chart">
+            <canvas id="topProductsChart"></canvas>
+        </div>
+
+    </div>
+
+
+    <!-- TOP PRODUCTS TABLE -->
+    <div class="product-form-card report-section">
+
+        <h2>Top 10 Selling Products Report</h2>
+
+        <div class="table-container">
+            <table class="product-table">
+
+                <thead>
+                    <tr>
+                        <th>Product Name</th>
+                        <th>Quantity Sold</th>
+                        <th>Total Sales</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for product in top_products %}
+                    <tr>
+                        <td>{{ product.product_name }}</td>
+                        <td>{{ product.total_sold }}</td>
+                        <td>₹{{ "%.2f"|format(product.total_sales) }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="3" class="empty-table">
+                            No product sales available.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+
+    </div>
+
+
+    <!-- LOW STOCK REPORT -->
+    <div class="product-form-card report-section">
+
+        <h2>Low Stock Alert</h2>
+
+        <div class="table-container">
+            <table class="product-table">
+
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Available Quantity</th>
+                        <th>Reorder Level</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for product in low_stock %}
+                    <tr>
+                        <td>{{ product.product_name }}</td>
+                        <td>{{ product.quantity }}</td>
+                        <td>{{ product.reorder_level }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="3" class="empty-table">
+                            No low-stock products.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+
+    </div>
+
+
+    <!-- NEAR EXPIRY REPORT -->
+    <div class="product-form-card report-section">
+
+        <h2>Products Near Expiry</h2>
+
+        <div class="table-container">
+            <table class="product-table">
+
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Quantity</th>
+                        <th>Expiry Date</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for product in near_expiry %}
+                    <tr>
+                        <td>{{ product.product_name }}</td>
+                        <td>{{ product.quantity }}</td>
+                        <td>{{ product.expiry_date }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="3" class="empty-table">
+                            No products nearing expiry.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- CHART JAVASCRIPT -->
+<script>
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    // Read chart data from HTML attributes
+    const chartDataElement = document.getElementById("reportChartData");
+
+    const dailyLabels = JSON.parse(chartDataElement.dataset.dailyLabels);
+    const dailyValues = JSON.parse(chartDataElement.dataset.dailyValues);
+
+    const monthlyLabels = JSON.parse(chartDataElement.dataset.monthlyLabels);
+    const monthlyValues = JSON.parse(chartDataElement.dataset.monthlyValues);
+
+    const categoryLabels = JSON.parse(chartDataElement.dataset.categoryLabels);
+    const categoryValues = JSON.parse(chartDataElement.dataset.categoryValues);
+
+    const topProductLabels = JSON.parse(chartDataElement.dataset.topProductLabels);
+    const topProductValues = JSON.parse(chartDataElement.dataset.topProductValues);
+
+
+    // Check Chart.js availability
+    if (typeof Chart === "undefined") {
+        console.error("Chart.js could not be loaded.");
+        return;
+    }
+
+
+    // 1. DAILY SALES CHART
+    new Chart(document.getElementById("dailySalesChart"), {
+
+        type: "line",
+
+        data: {
+            labels: dailyLabels.slice().reverse(),
+
+            datasets: [{
+                label: "Daily Revenue (₹)",
+                data: dailyValues.slice().reverse(),
+
+                borderColor: "#238653",
+                backgroundColor: "rgba(35, 134, 83, 0.15)",
+
+                fill: true,
+                tension: 0.4,
+                pointRadius: 5
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: "Revenue (₹)"
+                    }
+                }
+            }
+        }
+
+    });
+
+
+    // 2. MONTHLY SALES CHART
+    new Chart(document.getElementById("monthlySalesChart"), {
+
+        type: "bar",
+
+        data: {
+            labels: monthlyLabels.slice().reverse(),
+
+            datasets: [{
+                label: "Monthly Revenue (₹)",
+                data: monthlyValues.slice().reverse(),
+
+                backgroundColor: "#238653",
+                borderRadius: 6
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: "Revenue (₹)"
+                    }
+                }
+            }
+        }
+
+    });
+
+
+    // 3. CATEGORY-WISE SALES CHART
+    new Chart(document.getElementById("categorySalesChart"), {
+
+        type: "pie",
+
+        data: {
+            labels: categoryLabels,
+
+            datasets: [{
+                label: "Category Revenue",
+                data: categoryValues,
+
+                backgroundColor: [
+                    "#238653",
+                    "#80C99A",
+                    "#F2C879",
+                    "#75A9D1",
+                    "#D58B8B"
+                ],
+
+                borderWidth: 2,
+                borderColor: "#ffffff"
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            plugins: {
+                legend: {
+                    position: "bottom"
+                }
+            }
+        }
+
+    });
+
+
+    // 4. TOP 10 PRODUCTS CHART
+    new Chart(document.getElementById("topProductsChart"), {
+
+        type: "bar",
+
+        data: {
+            labels: topProductLabels,
+
+            datasets: [{
+                label: "Quantity Sold",
+                data: topProductValues,
+
+                backgroundColor: "#238653",
+                borderRadius: 6
+            }]
+        },
+
+        options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+
+            scales: {
+                x: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: "Quantity Sold"
+                    }
+                }
+            }
+        }
+
+    });
+
+});
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,83 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ page_title }} | GreenLeaf Grocers</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<div class="product-form-page">
+
+    <div class="product-form-card">
+
+        <div class="product-header">
+            <div>
+                <h1>{{ page_title }}</h1>
+                <p>Enter the supplier's information below.</p>
+            </div>
+        </div>
+
+        <form method="POST">
+
+            <div class="product-form-grid">
+
+                <div class="form-group">
+                    <label>Supplier Name *</label>
+                    <input
+                        type="text"
+                        name="supplier_name"
+                        placeholder="Enter supplier name"
+                        value="{{ supplier.supplier_name if supplier else '' }}"
+                        required>
+                </div>
+
+                <div class="form-group">
+                    <label>Contact Number</label>
+                    <input
+                        type="text"
+                        name="contact_number"
+                        placeholder="Enter contact number"
+                        value="{{ supplier.contact_number if supplier else '' }}">
+                </div>
+
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input
+                        type="email"
+                        name="email"
+                        placeholder="Enter email address"
+                        value="{{ supplier.email if supplier else '' }}">
+                </div>
+
+                <div class="form-group">
+                    <label>Address</label>
+                    <textarea
+                        name="address"
+                        placeholder="Enter supplier address"
+                        rows="3">{{ supplier.address if supplier else '' }}</textarea>
+                </div>
+
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="product-submit">
+                    Save Supplier
+                </button>
+
+                <a href="{{ url_for('suppliers.list_suppliers') }}"
+                   class="manage-products-btn">
+                    Cancel
+                </a>
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+</body>
+</html>

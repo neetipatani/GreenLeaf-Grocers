@@ -1,0 +1,6 @@
+Flask
+Werkzeug
+pandas
+matplotlib
+plotly
+pytest
