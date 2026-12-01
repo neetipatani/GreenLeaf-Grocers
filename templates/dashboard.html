@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,6 +8,9 @@
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/style.css') }}">
+
+    <!-- Chart.js library -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 
 <body class="dashboard-body">
@@ -26,45 +30,44 @@
 
         <p class="menu-heading">MAIN MENU</p>
 
-       
-<nav class="sidebar-menu">
+        <nav class="sidebar-menu">
 
-    {% if role == 'admin' %}
-    <a href="{{ url_for('inventory.inventory_dashboard') }}" class="menu-item">
-        <span>📦</span> Inventory
-    </a>
+            {% if role == 'admin' %}
+            <a href="{{ url_for('inventory.inventory_dashboard') }}" class="menu-item">
+                <span>📦</span> Inventory
+            </a>
 
-    <a href="{{ url_for('products.list_products') }}" class="menu-item">
-        <span>🥬</span> Products
-    </a>
+            <a href="{{ url_for('products.list_products') }}" class="menu-item">
+                <span>🥬</span> Products
+            </a>
 
-    <a href="{{ url_for('suppliers.list_suppliers') }}" class="menu-item">
-        <span>🚚</span> Suppliers
-    </a>
+            <a href="{{ url_for('suppliers.list_suppliers') }}" class="menu-item">
+                <span>🚚</span> Suppliers
+            </a>
 
-    <a href="{{ url_for('reports.reports_dashboard') }}" class="menu-item">
-        <span>📊</span> Reports & Analytics
-    </a>
-    {% endif %}
+            <a href="{{ url_for('reports.reports_dashboard') }}" class="menu-item">
+                <span>📊</span> Reports & Analytics
+            </a>
+            {% endif %}
 
-    <a href="{{ url_for('billing.billing_page') }}" class="menu-item">
-        <span>💳</span> Sales & Billing
-    </a>
+            <a href="{{ url_for('billing.billing_page') }}" class="menu-item">
+                <span>💳</span> Sales & Billing
+            </a>
 
-</nav>
-
+        </nav>
 
         <div class="sidebar-bottom">
+
             <div class="sidebar-help">
                 <span>🌱</span>
                 <h4>Growing Better</h4>
                 <p>Manage your store smarter every day.</p>
             </div>
 
-            <a href="{{ url_for('auth.logout') }}"
-               class="logout-link">
+            <a href="{{ url_for('auth.logout') }}" class="logout-link">
                 <span>↪</span> Logout
             </a>
+
         </div>
 
     </aside>
@@ -82,6 +85,7 @@
             </div>
 
             <div class="user-profile">
+
                 <div class="user-avatar">
                     {{ username[0]|upper }}
                 </div>
@@ -90,6 +94,7 @@
                     <strong>{{ username }}</strong>
                     <small>{{ role|title }}</small>
                 </div>
+
             </div>
 
         </header>
@@ -122,21 +127,21 @@
             <div class="kpi-card">
                 <div class="kpi-icon blue">💰</div>
                 <p>Today's Revenue</p>
-                <h2>₹ —</h2>
+                <h2>₹ {{ "%.2f"|format(today_revenue) }}</h2>
                 <small>Daily sales amount</small>
             </div>
 
             <div class="kpi-card">
                 <div class="kpi-icon orange">⚠️</div>
                 <p>Low Stock Items</p>
-                <h2>—</h2>
+                <h2>{{ low_stock_items }}</h2>
                 <small>Products needing attention</small>
             </div>
 
             <div class="kpi-card">
                 <div class="kpi-icon purple">🧾</div>
                 <p>Total Sales</p>
-                <h2>—</h2>
+                <h2>{{ today_sales }}</h2>
                 <small>Today's transactions</small>
             </div>
 
@@ -146,36 +151,51 @@
         <!-- CHART SECTIONS -->
         <section class="analytics-grid">
 
+            <!-- SALES CHART -->
             <div class="analytics-card" id="sales">
+
                 <div class="section-heading">
                     <div>
                         <h3>Sales Overview</h3>
                         <p>Track your store's revenue performance</p>
                     </div>
-                    <span class="chart-label">Revenue</span>
+
+                    <span class="chart-label">Last 7 Days</span>
                 </div>
 
-                <div class="chart-placeholder">
-                    <span>📈</span>
-                    <h4>Sales Analytics</h4>
-                    <p>Your sales chart will appear here.</p>
+                <div style="position: relative; height: 300px; width: 100%;">
+                    {% if sales_labels %}
+                        <canvas id="salesChart"></canvas>
+                    {% else %}
+                        <p style="text-align: center; padding: 100px 10px;">
+                            No sales data available for the last 7 days.
+                        </p>
+                    {% endif %}
                 </div>
+
             </div>
 
 
+            <!-- INVENTORY CHART -->
             <div class="analytics-card" id="inventory">
+
                 <div class="section-heading">
                     <div>
                         <h3>Inventory Summary</h3>
-                        <p>Monitor your available stock</p>
+                        <p>Monitor available stock by category</p>
                     </div>
                 </div>
 
-                <div class="chart-placeholder">
-                    <span>📊</span>
-                    <h4>Stock Analytics</h4>
-                    <p>Your inventory chart will appear here.</p>
+                <div style="position: relative; height: 300px; width: 100%;">
+                    {% if category_labels %}
+                        <canvas id="inventoryChart"></canvas>
+                    {% else %}
+                        <p style="text-align: center; padding: 100px 10px;">
+                            No inventory data available.
+                        </p>
+                    {% endif %}
                 </div>
+
             </div>
 
         </section>
@@ -186,35 +206,49 @@
 
             <div class="analytics-card" id="products">
                 <h3>Product Management</h3>
+
                 <p class="bottom-description">
                     Manage grocery products, prices and stock quantities.
                 </p>
 
-            <a href="{{ url_for('products.list_products') }}" class="manage-products-btn">
-                Manage Products
-            </a>
-                <div class="feature-status"></div>
+                <a href="{{ url_for('products.list_products') }}"
+                   class="manage-products-btn">
+                    Manage Products
+                </a>
             </div>
+
 
             <div class="analytics-card" id="suppliers">
                 <h3>Supplier Management</h3>
+
                 <p class="bottom-description">
                     Maintain supplier details and track product suppliers.
                 </p>
-                <div class="feature-status">Coming soon</div>
+
+                <a href="{{ url_for('suppliers.list_suppliers') }}"
+                   class="manage-products-btn">
+                    Manage Suppliers
+                </a>
             </div>
+
 
             <div class="analytics-card" id="reports">
                 <h3>Reports & Analytics</h3>
+
                 <p class="bottom-description">
                     Understand sales trends and inventory performance.
                 </p>
-                <div class="feature-status">Coming soon</div>
+
+                <a href="{{ url_for('reports.reports_dashboard') }}"
+                   class="manage-products-btn">
+                    View Reports
+                </a>
             </div>
 
         </section>
 
 
+        <!-- FOOTER -->
         <footer class="dashboard-footer">
             © 2026 GreenLeaf Grocers | Inventory & Sales Management System
         </footer>
@@ -222,6 +256,119 @@
     </main>
 
 </div>
+
+
+<!-- CHART DATA AND CONFIGURATION -->
+<script>
+
+    // Data received from Flask
+    const salesLabels = {{ sales_labels | tojson }};
+    const salesValues = {{ sales_values | tojson }};
+
+    const categoryLabels = {{ category_labels | tojson }};
+    const categoryValues = {{ category_values | tojson }};
+
+
+    // SALES LINE CHART
+    const salesCanvas = document.getElementById("salesChart");
+
+    if (salesCanvas) {
+
+        new Chart(salesCanvas, {
+            type: "line",
+
+            data: {
+                labels: salesLabels,
+
+                datasets: [{
+                    label: "Revenue (₹)",
+                    data: salesValues,
+
+                    borderColor: "#249b63",
+                    backgroundColor: "rgba(36, 155, 99, 0.12)",
+
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4,
+
+                    pointRadius: 5,
+                    pointBackgroundColor: "#249b63"
+                }]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: "top"
+                    }
+                },
+
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return "₹" + value;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+    }
+
+
+    // INVENTORY DOUGHNUT CHART
+    const inventoryCanvas = document.getElementById("inventoryChart");
+
+    if (inventoryCanvas) {
+
+        new Chart(inventoryCanvas, {
+            type: "doughnut",
+
+            data: {
+                labels: categoryLabels,
+
+                datasets: [{
+                    label: "Available Stock",
+                    data: categoryValues,
+
+                    backgroundColor: [
+                        "#249b63",
+                        "#64b985",
+                        "#a4d7b6",
+                        "#f0b44c",
+                        "#6ba5d7",
+                        "#a78bca",
+                        "#ed8d8d"
+                    ],
+
+                    borderWidth: 2,
+                    borderColor: "#ffffff"
+                }]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: "bottom"
+                    }
+                }
+            }
+        });
+
+    }
+
+</script>
 
 </body>
 </html>

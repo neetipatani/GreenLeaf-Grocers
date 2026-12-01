@@ -23,6 +23,7 @@ app.register_blueprint(inventory_bp)
 app.register_blueprint(billing_bp)
 app.register_blueprint(reports_bp)
 
+
 # Login protection
 def login_required(route_function):
     @wraps(route_function)
@@ -45,11 +46,65 @@ def home():
 @app.route("/dashboard")
 @login_required
 def dashboard():
+
     conn = get_db_connection()
 
-    total_products = conn.execute(
-        "SELECT COUNT(*) FROM products"
-    ).fetchone()[0]
+    # Total products
+    total_products = conn.execute("""
+        SELECT COUNT(*)
+        FROM products
+    """).fetchone()[0]
+
+    # Today's revenue
+    today_revenue = conn.execute("""
+        SELECT COALESCE(SUM(final_amount), 0)
+        FROM sales
+        WHERE DATE(sale_date) = DATE('now', 'localtime')
+    """).fetchone()[0]
+
+    # Low stock products
+    low_stock_items = conn.execute("""
+        SELECT COUNT(*)
+        FROM products
+        WHERE quantity <= reorder_level
+    """).fetchone()[0]
+
+    # Today's total sales
+    today_sales = conn.execute("""
+        SELECT COUNT(*)
+        FROM sales
+        WHERE DATE(sale_date) = DATE('now', 'localtime')
+    """).fetchone()[0]
+
+    # Sales data for the last 7 days
+    daily_sales = conn.execute("""
+        SELECT
+            DATE(sale_date) AS sale_day,
+            SUM(final_amount) AS total
+        FROM sales
+        WHERE DATE(sale_date) >= DATE('now', 'localtime', '-6 days')
+          AND DATE(sale_date) <= DATE('now', 'localtime')
+        GROUP BY DATE(sale_date)
+        ORDER BY sale_day
+    """).fetchall()
+
+    # Inventory quantity by category
+    category_stock = conn.execute("""
+        SELECT
+            category,
+            SUM(quantity) AS total_quantity
+        FROM products
+        GROUP BY category
+        ORDER BY category
+    """).fetchall()
+
+    # Prepare sales chart data
+    sales_labels = [row["sale_day"] for row in daily_sales]
+    sales_values = [row["total"] for row in daily_sales]
+
+    # Prepare inventory chart data
+    category_labels = [row["category"] for row in category_stock]
+    category_values = [row["total_quantity"] for row in category_stock]
 
     conn.close()
 
@@ -57,14 +112,18 @@ def dashboard():
         "dashboard.html",
         username=session["username"],
         role=session["role"],
-        total_products=total_products
-    )
-@login_required
-def dashboard():
-    return render_template(
-        "dashboard.html",
-        username=session["username"],
-        role=session["role"]
+
+        # Dashboard KPI values
+        total_products=total_products,
+        today_revenue=today_revenue,
+        low_stock_items=low_stock_items,
+        today_sales=today_sales,
+
+        # Dashboard chart values
+        sales_labels=sales_labels,
+        sales_values=sales_values,
+        category_labels=category_labels,
+        category_values=category_values
     )
 
 
