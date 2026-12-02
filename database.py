@@ -1,12 +1,18 @@
 
 import sqlite3
+import os
 
-DATABASE_NAME = "greenleaf.db"
+# Get the project folder path
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+# Database file path
+DATABASE_NAME = os.path.join(BASE_DIR, "greenleaf.db")
 
 
 def get_db_connection():
     conn = sqlite3.connect(DATABASE_NAME)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
     return conn
 
 

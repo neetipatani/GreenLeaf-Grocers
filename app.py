@@ -2,18 +2,26 @@
 from flask import Flask, render_template, session, redirect, url_for
 from functools import wraps
 
+# Import application blueprints
 from routes.auth import auth
 from routes.products import products_bp
 from routes.suppliers import suppliers_bp
 from routes.inventory import inventory_bp
 from routes.billing import billing_bp
 from routes.reports import reports_bp
-from database import get_db_connection
+
+# Import database functions
+from database import get_db_connection, create_tables
+
 
 app = Flask(__name__)
 
+# Automatically create database tables when the application starts
+create_tables()
+
 # Secret key for managing user sessions
 app.secret_key = "greenleaf_secret_key_2026"
+
 
 # Register application routes
 app.register_blueprint(auth)
@@ -30,7 +38,9 @@ def login_required(route_function):
     def wrapper(*args, **kwargs):
         if "user_id" not in session:
             return redirect(url_for("auth.login"))
+
         return route_function(*args, **kwargs)
+
     return wrapper
 
 
@@ -39,6 +49,7 @@ def login_required(route_function):
 def home():
     if "user_id" in session:
         return redirect(url_for("dashboard"))
+
     return redirect(url_for("auth.login"))
 
 
